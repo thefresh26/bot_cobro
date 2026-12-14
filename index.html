@@ -90,6 +90,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <section>
   <h2>3. Lista <span id="cnt" class="tag"></span></h2>
+  <button id="next" style="width:100%;margin-bottom:12px;padding:14px;font-size:17px">Enviar al siguiente</button>
   <div class="tools">
     <button class="sec" id="all">Marcar todos</button>
     <button class="sec" id="none">Desmarcar todos</button>
@@ -149,6 +150,8 @@ function render(){
     L.append(h("li",{className:"p"+(p.on?"":" off")+(p.sent?" sent":"")},h("div",{className:"top"},cb,who),acts));
   });
   const n=S.people.filter(p=>p.on).length;
+  const pend=S.people.filter(q=>q.on&&!q.sent&&digits(q.tel).length>=10).length;
+  $("next").disabled=!pend;$("next").textContent=pend?"Enviar al siguiente ("+pend+" pendientes)":"No hay pendientes";
   $("cnt").textContent=S.people.length?"("+n+" de "+S.people.length+" para enviar)":"";
 }
 function clearForm(){editId=null;["n","t","m","c"].forEach(i=>$(i).value="");$("add").textContent="Agregar";$("cancel").hidden=true;$("ftitle").textContent="2. Agregar persona"}
@@ -178,6 +181,10 @@ document.querySelectorAll("[data-ins]").forEach(b=>b.onclick=()=>{
   msg.setRangeText(b.dataset.ins,s,e,"end");msg.focus();msg.oninput();
 });
 $("reset").onclick=()=>{msg.value=DEF;msg.oninput()};
+$("next").onclick=()=>{
+  const p=S.people.find(q=>q.on&&!q.sent&&digits(q.tel).length>=10);if(!p)return;
+  window.open(link(p),"_blank","noopener");p.sent=true;upd(p.id,{enviado:true});setTimeout(render,400);
+};
 $("all").onclick=()=>{S.people.forEach(p=>p.on=true);render();preview();updAll({activo:true})};
 $("none").onclick=()=>{S.people.forEach(p=>p.on=false);render();preview();updAll({activo:false})};
 $("unsent").onclick=()=>{S.people.forEach(p=>p.sent=false);render();updAll({enviado:false})};
