@@ -1,8 +1,9 @@
--- Pegar completo en Supabase > SQL Editor > Run
+-- Pegar en Supabase > SQL Editor > Run.
+-- ANTES de ejecutarlo, cambia CAMBIA_ESTA_CLAVE por una clave larga (solo letras y numeros,
+-- minimo 20 caracteres). Hazlo en el editor de Supabase, sin guardar la clave en este archivo.
 
 create table public.deudores (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   nombre text not null,
   tel text,
   monto numeric default 0,
@@ -13,15 +14,22 @@ create table public.deudores (
 );
 
 create table public.ajustes (
-  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  id int primary key default 1 check (id = 1),
   mensaje text
 );
 
--- Cada usuaria ve y modifica solo sus propias filas
+-- Sin login: la pagina manda la clave en un encabezado y la base de datos la verifica.
+create function public.clave_ok() returns boolean
+language sql stable as $$
+  select coalesce(current_setting('request.headers', true)::json ->> 'x-clave', '') = 'CAMBIA_ESTA_CLAVE'
+$$;
+
 alter table public.deudores enable row level security;
 alter table public.ajustes enable row level security;
 
-create policy "solo lo mio" on public.deudores for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "solo lo mio" on public.ajustes for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "con clave" on public.deudores for all to anon
+  using (public.clave_ok()) with check (public.clave_ok());
+create policy "con clave" on public.ajustes for all to anon
+  using (public.clave_ok()) with check (public.clave_ok());
+
+grant select, insert, update, delete on public.deudores, public.ajustes to anon;

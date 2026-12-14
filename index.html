@@ -50,12 +50,9 @@ details summary{cursor:pointer;font-weight:600}
 <h1>Cobros por WhatsApp</h1>
 <p class="sub">Escribe el mensaje, arma la lista y toca “Enviar” en cada persona. Tú presionas enviar en WhatsApp.</p>
 
-<section id="login">
-  <h2>Entrar</h2>
-  <label for="em">Correo</label><input id="em" type="email" autocomplete="username">
-  <label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password">
-  <div class="row" style="margin-top:12px"><button id="go">Entrar</button></div>
-  <p class="note" id="lerr" style="color:var(--warn)"></p>
+<section id="nokey" hidden>
+  <h2>Falta la clave</h2>
+  <p>Abre el link completo que te pasaron (termina en <b>#</b> y la clave). Solo hace falta la primera vez en este celular.</p>
 </section>
 
 <div id="app" hidden>
@@ -101,18 +98,21 @@ details summary{cursor:pointer;font-weight:600}
   <ul id="lista"></ul>
   <p class="note" id="cloud"></p>
 </section>
-<button class="sec" id="out">Cerrar sesión</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 
-const SUPABASE_URL="PEGA_AQUI_LA_URL";
-const SUPABASE_KEY="PEGA_AQUI_LA_ANON_KEY";
+const SUPABASE_URL="https://wbqxiqulxjwsexbemefy.supabase.co";
+const SUPABASE_KEY="sb_publishable_C31Ex7gSugQVmy6H16EGHw_NEnPX1jL";
 const DEF="Hola {nombre}, te escribo de parte de [TU NOMBRE]. Te recuerdo que tienes un saldo pendiente de {monto} por {concepto}. ¿Cuándo podrías hacer un abono, aunque sea parcial? Puedes pagar por [Nequi / Daviplata / cuenta]. Quedo atenta, gracias.";
 const $=id=>document.getElementById(id);
-let sb=null,uid=null,S={msg:DEF,people:[]},editId=null,msgTimer=null;
-try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
+let sb=null,S={msg:DEF,people:[]},editId=null,msgTimer=null;
+let clave="";
+try{clave=localStorage.getItem("cobro-clave")||""}catch(e){}
+const hh=decodeURIComponent(location.hash.slice(1));
+if(hh){clave=hh;try{localStorage.setItem("cobro-clave",hh);history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{headers:{"x-clave":clave}},auth:{persistSession:false,autoRefreshToken:false}})}catch(e){}
 const digits=s=>String(s||"").replace(/\D/g,"");
 const money=m=>m?new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(m):"";
 const build=p=>S.msg.split("{nombre}").join(p.nombre).split("{monto}").join(money(p.monto)||"el valor pendiente").split("{concepto}").join(p.concepto||"lo acordado");
@@ -172,7 +172,7 @@ $("bulkadd").onclick=async()=>{
   $("bulk").value="";render();preview();
 };
 const msg=$("msg");
-msg.oninput=()=>{S.msg=msg.value;preview();render();clearTimeout(msgTimer);msgTimer=setTimeout(()=>run(sb.from("ajustes").upsert({user_id:uid,mensaje:S.msg})),800)};
+msg.oninput=()=>{S.msg=msg.value;preview();render();clearTimeout(msgTimer);msgTimer=setTimeout(()=>run(sb.from("ajustes").upsert({id:1,mensaje:S.msg})),800)};
 document.querySelectorAll("[data-ins]").forEach(b=>b.onclick=()=>{
   const s=msg.selectionStart??msg.value.length,e=msg.selectionEnd??s;
   msg.setRangeText(b.dataset.ins,s,e,"end");msg.focus();msg.oninput();
@@ -182,24 +182,16 @@ $("all").onclick=()=>{S.people.forEach(p=>p.on=true);render();preview();updAll({
 $("none").onclick=()=>{S.people.forEach(p=>p.on=false);render();preview();updAll({activo:false})};
 $("unsent").onclick=()=>{S.people.forEach(p=>p.sent=false);render();updAll({enviado:false})};
 
-async function enter(session){
-  uid=session.user.id;$("login").hidden=true;$("app").hidden=false;
+async function start(){
+  if(!sb||!clave){$("nokey").hidden=false;return}
+  $("app").hidden=false;
   const [a,b]=await Promise.all([sb.from("deudores").select("*").order("created_at"),sb.from("ajustes").select("mensaje").maybeSingle()]);
-  if(a.error||b.error){status("Error al cargar: "+(a.error||b.error).message,true);return}
+  if(a.error||b.error){status("No se pudo cargar. Revisa que el link tenga la clave correcta.",true);return}
   S.people=a.data.map(fromRow);
   if(b.data&&b.data.mensaje)S.msg=b.data.mensaje;
-  msg.value=S.msg;render();preview();status("✓ Conectado. Los datos se guardan en tu base de datos.");
+  msg.value=S.msg;render();preview();status("✓ Conectado. Todo se guarda automáticamente.");
 }
-async function login(){
-  if(!sb){$("lerr").textContent="Falta pegar la URL y la clave de Supabase al inicio del código.";return}
-  const {data,error}=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
-  if(error){$("lerr").textContent="Correo o contraseña incorrectos.";return}
-  $("lerr").textContent="";enter(data.session);
-}
-$("go").onclick=login;
-$("pw").onkeydown=e=>{if(e.key==="Enter")login()};
-$("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
-if(sb)sb.auth.getSession().then(({data})=>{if(data.session)enter(data.session)});
+start();
 </script>
 </body>
 </html>
