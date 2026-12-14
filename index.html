@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cobros por WhatsApp</title>
+<meta name="claude:search" content="Herramienta sencilla para el celular: se escribe un mensaje con campos {nombre}, {monto} y {concepto}, se arma una lista de personas y cada una tiene un botón que abre su chat de WhatsApp con el mensaje ya escrito. La lista y el mensaje se pueden editar, agregar y quitar. Diseño limpio de una sola columna, con modo claro y oscuro. También se la puede llamar recordatorio de pagos o cobro por WhatsApp.">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mut:#6b6a64;--line:#e2e0d8;--acc:#1a7f4b;--accink:#fff;--warn:#b3261e;--soft:#e8f3ec}
+@media(prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1d;--ink:#efede6;--mut:#9a988f;--line:#35342f;--acc:#3dbd7d;--accink:#0b1f14;--warn:#f2877f;--soft:#1c2b22}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px;max-width:640px;margin-inline:auto}
+h1{font-size:22px;margin:4px 0 2px}
+h2{font-size:16px;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:130px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 120px}
+button,a.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 14px;background:var(--acc);color:var(--accink);cursor:pointer;text-decoration:none;text-align:center;display:inline-block}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.del{background:transparent;color:var(--warn);border:1px solid var(--line);padding:8px 10px;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips button{padding:6px 10px;font-size:14px}
+.prev{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px;white-space:pre-wrap}
+.prev b{display:block;font-size:12px;color:var(--mut);margin-bottom:2px;font-weight:600}
+ul{list-style:none;margin:0;padding:0}
+.p{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.p.off{opacity:.5}
+.p.sent{border-color:var(--acc)}
+.top{display:flex;align-items:center;gap:10px}
+.top input[type=checkbox]{width:22px;height:22px;flex:none}
+.top .who{flex:1;min-width:0}
+.who b{display:block;overflow-wrap:anywhere}
+.who span{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.tag{font-size:12px;color:var(--acc);font-weight:700}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts .btn{flex:1}
+.empty{color:var(--mut);text-align:center;padding:16px 0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.tools span{color:var(--mut);font-size:14px;flex:1 1 100%}
+details summary{cursor:pointer;font-weight:600}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+</style>
+</head>
+<body>
+<h1>Cobros por WhatsApp</h1>
+<p class="sub">Escribe el mensaje, arma la lista y toca “Enviar” en cada persona. Tú presionas enviar en WhatsApp.</p>
+
+<section id="login">
+  <h2>Entrar</h2>
+  <label for="em">Correo</label><input id="em" type="email" autocomplete="username">
+  <label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password">
+  <div class="row" style="margin-top:12px"><button id="go">Entrar</button></div>
+  <p class="note" id="lerr" style="color:var(--warn)"></p>
+</section>
+
+<div id="app" hidden>
+<section>
+  <h2>1. Mensaje</h2>
+  <textarea id="msg" aria-label="Mensaje"></textarea>
+  <div class="chips">
+    <button class="sec" data-ins="{nombre}">+ nombre</button>
+    <button class="sec" data-ins="{monto}">+ monto</button>
+    <button class="sec" data-ins="{concepto}">+ concepto</button>
+    <button class="sec" id="reset">Mensaje original</button>
+  </div>
+  <div class="prev" id="prev"></div>
+</section>
+
+<section>
+  <h2 id="ftitle">2. Agregar persona</h2>
+  <label for="n">Nombre</label><input id="n" autocomplete="off">
+  <div class="row">
+    <div><label for="t">Teléfono (10 dígitos)</label><input id="t" inputmode="tel" autocomplete="off"></div>
+    <div><label for="m">Monto que debe</label><input id="m" inputmode="numeric" autocomplete="off"></div>
+  </div>
+  <label for="c">Concepto (por qué debe)</label><input id="c" autocomplete="off" placeholder="la mercancía de octubre">
+  <div class="row" style="margin-top:12px">
+    <button id="add">Agregar</button>
+    <button class="sec" id="cancel" hidden>Cancelar</button>
+  </div>
+  <details style="margin-top:14px">
+    <summary>Pegar varias personas de una vez</summary>
+    <label for="bulk">Una por línea: nombre, teléfono, monto, concepto</label>
+    <textarea id="bulk" placeholder="Juan Pérez, 3001234567, 150000, la mercancía de octubre"></textarea>
+    <div class="row" style="margin-top:8px"><button class="sec" id="bulkadd">Agregar a la lista</button></div>
+  </details>
+</section>
+
+<section>
+  <h2>3. Lista <span id="cnt" class="tag"></span></h2>
+  <div class="tools">
+    <button class="sec" id="all">Marcar todos</button>
+    <button class="sec" id="none">Desmarcar todos</button>
+    <button class="sec" id="unsent">Borrar “enviado”</button>
+  </div>
+  <ul id="lista"></ul>
+  <p class="note" id="cloud"></p>
+</section>
+<button class="sec" id="out">Cerrar sesión</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+
+const SUPABASE_URL="PEGA_AQUI_LA_URL";
+const SUPABASE_KEY="PEGA_AQUI_LA_ANON_KEY";
+const DEF="Hola {nombre}, te escribo de parte de [TU NOMBRE]. Te recuerdo que tienes un saldo pendiente de {monto} por {concepto}. ¿Cuándo podrías hacer un abono, aunque sea parcial? Puedes pagar por [Nequi / Daviplata / cuenta]. Quedo atenta, gracias.";
+const $=id=>document.getElementById(id);
+let sb=null,uid=null,S={msg:DEF,people:[]},editId=null,msgTimer=null;
+try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
+const digits=s=>String(s||"").replace(/\D/g,"");
+const money=m=>m?new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(m):"";
+const build=p=>S.msg.split("{nombre}").join(p.nombre).split("{monto}").join(money(p.monto)||"el valor pendiente").split("{concepto}").join(p.concepto||"lo acordado");
+const link=p=>"https://wa.me/57"+digits(p.tel).slice(-10)+"?text="+encodeURIComponent(build(p));
+const fromRow=r=>({id:r.id,nombre:r.nombre,tel:r.tel||"",monto:Number(r.monto)||0,concepto:r.concepto||"",on:r.activo,sent:r.enviado});
+const toRow=p=>({nombre:p.nombre,tel:p.tel,monto:p.monto,concepto:p.concepto});
+function h(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e}
+function status(t,bad){const e=$("cloud");e.textContent=t;e.style.color=bad?"var(--warn)":""}
+async function run(q){const r=await q;if(r.error){status("Error al guardar: "+r.error.message+". Recarga la página.",true);return null}status("✓ Guardado en la base de datos.");return r.data||true}
+const upd=(id,v)=>run(sb.from("deudores").update(v).eq("id",id));
+const updAll=v=>run(sb.from("deudores").update(v).not("id","is",null));
+
+function preview(){
+  const p=S.people.find(x=>x.on)||{nombre:"Juan",monto:150000,concepto:"la mercancía de octubre"};
+  $("prev").replaceChildren(h("b",{textContent:"Así se verá"}),build(p));
+}
+function render(){
+  const L=$("lista");L.replaceChildren();
+  if(!S.people.length)L.append(h("li",{className:"empty",textContent:"Aún no hay personas. Agrega la primera arriba."}));
+  S.people.forEach(p=>{
+    const cb=h("input",{type:"checkbox",checked:p.on,ariaLabel:"Incluir a "+p.nombre});
+    cb.onchange=()=>{p.on=cb.checked;render();preview();upd(p.id,{activo:p.on})};
+    const info=[p.tel,money(p.monto),p.concepto].filter(Boolean).join(" · ");
+    const who=h("div",{className:"who"},h("b",{textContent:p.nombre}),h("span",{textContent:info}));
+    if(p.sent)who.append(h("div",{className:"tag",textContent:"✓ Enviado"}));
+    const go=h("a",{className:"btn",textContent:p.sent?"Enviar otra vez":"Enviar por WhatsApp",href:link(p),target:"_blank",rel:"noopener noreferrer"});
+    go.onclick=()=>{p.sent=true;upd(p.id,{enviado:true});setTimeout(render,400)};
+    const ed=h("button",{className:"sec",textContent:"Editar"});ed.onclick=()=>startEdit(p);
+    const rm=h("button",{className:"del",textContent:"Quitar"});
+    rm.onclick=()=>{if(rm.dataset.sure){S.people=S.people.filter(x=>x!==p);render();preview();run(sb.from("deudores").delete().eq("id",p.id))}else{rm.dataset.sure=1;rm.textContent="¿Seguro?";setTimeout(()=>{rm.dataset.sure="";rm.textContent="Quitar"},3000)}};
+    const acts=h("div",{className:"acts"});
+    if(p.on&&digits(p.tel).length>=10)acts.append(go);else acts.append(h("span",{className:"note",textContent:p.on?"Falta el teléfono (10 dígitos).":"Desmarcada: no se enviará."}));
+    acts.append(ed,rm);
+    L.append(h("li",{className:"p"+(p.on?"":" off")+(p.sent?" sent":"")},h("div",{className:"top"},cb,who),acts));
+  });
+  const n=S.people.filter(p=>p.on).length;
+  $("cnt").textContent=S.people.length?"("+n+" de "+S.people.length+" para enviar)":"";
+}
+function clearForm(){editId=null;["n","t","m","c"].forEach(i=>$(i).value="");$("add").textContent="Agregar";$("cancel").hidden=true;$("ftitle").textContent="2. Agregar persona"}
+function startEdit(p){editId=p.id;$("n").value=p.nombre;$("t").value=p.tel;$("m").value=p.monto||"";$("c").value=p.concepto||"";$("add").textContent="Guardar cambios";$("cancel").hidden=false;$("ftitle").textContent="2. Editar persona";$("n").scrollIntoView({behavior:"smooth",block:"center"})}
+$("add").onclick=async()=>{
+  const nombre=$("n").value.trim();if(!nombre){$("n").focus();return}
+  const d={nombre,tel:digits($("t").value),monto:Number(digits($("m").value))||0,concepto:$("c").value.trim()};
+  if(editId){const p=S.people.find(x=>x.id===editId);Object.assign(p,d);upd(editId,toRow(p))}
+  else{const r=await run(sb.from("deudores").insert(d).select().single());if(r&&r!==true)S.people.push(fromRow(r))}
+  clearForm();render();preview();
+};
+$("cancel").onclick=clearForm;
+$("bulkadd").onclick=async()=>{
+  const rows=$("bulk").value.split("\n").map(line=>{
+    const [nombre,tel,monto,...c]=line.split(/[,;\t]/).map(x=>x.trim());
+    return nombre?{nombre,tel:digits(tel),monto:Number(digits(monto))||0,concepto:c.join(", ")}:null;
+  }).filter(Boolean);
+  if(!rows.length)return;
+  const r=await run(sb.from("deudores").insert(rows).select());
+  if(Array.isArray(r))r.forEach(x=>S.people.push(fromRow(x)));
+  $("bulk").value="";render();preview();
+};
+const msg=$("msg");
+msg.oninput=()=>{S.msg=msg.value;preview();render();clearTimeout(msgTimer);msgTimer=setTimeout(()=>run(sb.from("ajustes").upsert({user_id:uid,mensaje:S.msg})),800)};
+document.querySelectorAll("[data-ins]").forEach(b=>b.onclick=()=>{
+  const s=msg.selectionStart??msg.value.length,e=msg.selectionEnd??s;
+  msg.setRangeText(b.dataset.ins,s,e,"end");msg.focus();msg.oninput();
+});
+$("reset").onclick=()=>{msg.value=DEF;msg.oninput()};
+$("all").onclick=()=>{S.people.forEach(p=>p.on=true);render();preview();updAll({activo:true})};
+$("none").onclick=()=>{S.people.forEach(p=>p.on=false);render();preview();updAll({activo:false})};
+$("unsent").onclick=()=>{S.people.forEach(p=>p.sent=false);render();updAll({enviado:false})};
+
+async function enter(session){
+  uid=session.user.id;$("login").hidden=true;$("app").hidden=false;
+  const [a,b]=await Promise.all([sb.from("deudores").select("*").order("created_at"),sb.from("ajustes").select("mensaje").maybeSingle()]);
+  if(a.error||b.error){status("Error al cargar: "+(a.error||b.error).message,true);return}
+  S.people=a.data.map(fromRow);
+  if(b.data&&b.data.mensaje)S.msg=b.data.mensaje;
+  msg.value=S.msg;render();preview();status("✓ Conectado. Los datos se guardan en tu base de datos.");
+}
+async function login(){
+  if(!sb){$("lerr").textContent="Falta pegar la URL y la clave de Supabase al inicio del código.";return}
+  const {data,error}=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
+  if(error){$("lerr").textContent="Correo o contraseña incorrectos.";return}
+  $("lerr").textContent="";enter(data.session);
+}
+$("go").onclick=login;
+$("pw").onkeydown=e=>{if(e.key==="Enter")login()};
+$("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
+if(sb)sb.auth.getSession().then(({data})=>{if(data.session)enter(data.session)});
+</script>
+</body>
+</html>
