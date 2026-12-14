@@ -47,6 +47,9 @@ details summary{cursor:pointer;font-weight:600}
 body{padding-bottom:96px}
 #next{position:fixed;left:16px;right:16px;bottom:16px;max-width:608px;margin:0 auto;z-index:5;padding:16px;font-size:18px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 #next:disabled{opacity:.6;box-shadow:none}
+#chain{position:fixed;left:16px;right:16px;bottom:92px;max-width:608px;margin:0 auto;z-index:6;background:var(--card);border:1px solid var(--acc);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#chain[hidden]{display:none}
+#chain span{flex:1;font-size:14px}
 </style>
 </head>
 <body>
@@ -97,6 +100,7 @@ body{padding-bottom:96px}
 <section>
   <h2>3. Lista <span id="cnt" class="tag"></span></h2>
   <button id="next">Enviar Mensaje</button>
+  <div id="chain" hidden><span id="chainTxt"></span><button class="sec" id="pause">Pausar</button></div>
   <div class="tools">
     <button class="sec" id="all">Marcar todos</button>
     <button class="sec" id="none">Desmarcar todos</button>
@@ -114,7 +118,7 @@ const SUPABASE_URL="https://wbqxiqulxjwsexbemefy.supabase.co";
 const SUPABASE_KEY="sb_publishable_C31Ex7gSugQVmy6H16EGHw_NEnPX1jL";
 const DEF="¡Hola! Dios te bendiga. 😊\n\nTe escribo de parte de Sil Lesv (la profesora) para recordarte que tienes un saldo pendiente por concepto de refuerzos académicos.\n\nQuisiera saber cuándo podrías realizar el pago, así sea un abono parcial, para ir dejando tu cuenta al día.\n\nPuedes realizar tu pago a través de [Nequi / Daviplata / cuenta bancaria].\n\nAgradezco mucho tu atención, comprensión y compromiso.\n\n¡Muchas gracias! Dios te bendiga.";
 const $=id=>document.getElementById(id);
-let sb=null,S={msg:DEF,people:[]},editId=null,msgTimer=null;
+let loaded=false,cdTimer=null,sb=null,S={msg:DEF,people:[]},editId=null,msgTimer=null;
 let clave="";
 try{clave=localStorage.getItem("cobro-clave")||""}catch(e){}
 const hh=decodeURIComponent(location.hash.slice(1));
@@ -200,10 +204,30 @@ $("copy").onclick=async()=>{
   setTimeout(()=>$("copy").textContent="Copiar para difusión",2000);
 };
 $("reset").onclick=()=>{msg.value=DEF;msg.oninput()};
-$("next").onclick=()=>{
-  const p=S.people.find(q=>q.on&&!q.sent&&digits(q.tel).length>=10);if(!p)return;
-  window.open(link(p),"_blank","noopener");p.sent=true;upd(p.id,{enviado:true});setTimeout(render,400);
-};
+// Modo seguido: al volver de WhatsApp, abre solo el siguiente chat a los 3 segundos (si el celular lo permite).
+const CK="cobro-chain";
+const chainSet=v=>{try{v?sessionStorage.setItem(CK,String(Date.now())):sessionStorage.removeItem(CK)}catch(e){}};
+const chainOn=()=>{try{const t=+sessionStorage.getItem(CK);return !!t&&Date.now()-t<600000}catch(e){return false}};
+const pending=()=>S.people.find(q=>q.on&&!q.sent&&digits(q.tel).length>=10);
+async function openNext(){
+  const p=pending();if(!p){chainSet(false);return}
+  p.sent=true;chainSet(true);render();
+  await upd(p.id,{enviado:true});
+  location.href=link(p);
+}
+function stopCd(){clearInterval(cdTimer);cdTimer=null;$("chain").hidden=true}
+function maybeChain(){
+  if(!loaded||!chainOn()||cdTimer)return;
+  const p=pending();
+  if(!p){chainSet(false);status("✓ Ya se abrieron todos los chats pendientes.");return}
+  let n=3;$("chain").hidden=false;
+  const draw=()=>{$("chainTxt").textContent="Abriendo el siguiente chat ("+p.nombre+") en "+n+"…"};
+  draw();
+  cdTimer=setInterval(()=>{n--;if(n<=0){stopCd();openNext()}else draw()},1000);
+}
+$("next").onclick=()=>{stopCd();openNext()};
+$("pause").onclick=()=>{stopCd();chainSet(false)};
+addEventListener("pageshow",()=>setTimeout(maybeChain,300));
 $("all").onclick=()=>{S.people.forEach(p=>p.on=true);render();preview();updAll({activo:true})};
 $("none").onclick=()=>{S.people.forEach(p=>p.on=false);render();preview();updAll({activo:false})};
 $("unsent").onclick=()=>{S.people.forEach(p=>p.sent=false);render();updAll({enviado:false})};
@@ -215,7 +239,7 @@ async function start(){
   if(a.error||b.error){status("No se pudo cargar. Revisa que el link tenga la clave correcta.",true);return}
   S.people=a.data.map(fromRow);
   if(b.data&&b.data.mensaje)S.msg=b.data.mensaje;
-  msg.value=S.msg;render();preview();status("✓ Conectado. Todo se guarda automáticamente.");
+  msg.value=S.msg;render();preview();status("✓ Conectado. Todo se guarda automáticamente.");loaded=true;maybeChain();
 }
 start();
 </script>
