@@ -44,6 +44,9 @@ ul{list-style:none;margin:0;padding:0}
 .tools span{color:var(--mut);font-size:14px;flex:1 1 100%}
 details summary{cursor:pointer;font-weight:600}
 .note{font-size:13px;color:var(--mut);margin:10px 0 0}
+body{padding-bottom:96px}
+#next{position:fixed;left:16px;right:16px;bottom:16px;max-width:608px;margin:0 auto;z-index:5;padding:16px;font-size:18px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#next:disabled{opacity:.6;box-shadow:none}
 </style>
 </head>
 <body>
@@ -93,7 +96,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <section>
   <h2>3. Lista <span id="cnt" class="tag"></span></h2>
-  <button id="next" style="width:100%;margin-bottom:12px;padding:14px;font-size:17px">Enviar Mensaje</button>
+  <button id="next">Enviar Mensaje</button>
   <div class="tools">
     <button class="sec" id="all">Marcar todos</button>
     <button class="sec" id="none">Desmarcar todos</button>
