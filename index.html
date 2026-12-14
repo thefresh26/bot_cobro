@@ -69,7 +69,8 @@ details summary{cursor:pointer;font-weight:600}
 </section>
 
 <section>
-  <h2 id="ftitle">2. Agregar persona</h2>
+  <details id="formd">
+  <summary><h2 id="ftitle" style="display:inline">2. Agregar persona</h2></summary>
   <label for="n">Nombre</label><input id="n" autocomplete="off">
   <div class="row">
     <div><label for="t">Teléfono (10 dígitos)</label><input id="t" inputmode="tel" autocomplete="off"></div>
@@ -86,11 +87,12 @@ details summary{cursor:pointer;font-weight:600}
     <textarea id="bulk" placeholder="Juan Pérez, 3001234567, 150000, la mercancía de octubre"></textarea>
     <div class="row" style="margin-top:8px"><button class="sec" id="bulkadd">Agregar a la lista</button></div>
   </details>
+  </details>
 </section>
 
 <section>
   <h2>3. Lista <span id="cnt" class="tag"></span></h2>
-  <button id="next" style="width:100%;margin-bottom:12px;padding:14px;font-size:17px">Enviar al siguiente</button>
+  <button id="next" style="width:100%;margin-bottom:12px;padding:14px;font-size:17px">Enviar Mensaje</button>
   <div class="tools">
     <button class="sec" id="all">Marcar todos</button>
     <button class="sec" id="none">Desmarcar todos</button>
@@ -152,19 +154,20 @@ function render(){
   });
   const n=S.people.filter(p=>p.on).length;
   const pend=S.people.filter(q=>q.on&&!q.sent&&digits(q.tel).length>=10).length;
-  $("next").disabled=!pend;$("next").textContent=pend?"Enviar al siguiente ("+pend+" pendientes)":"No hay pendientes";
+  $("next").disabled=!pend;$("next").textContent=pend?"Enviar Mensaje":"No hay pendientes";
   $("cnt").textContent=S.people.length?"("+n+" de "+S.people.length+" para enviar)":"";
 }
 function clearForm(){editId=null;["n","t","m","c"].forEach(i=>$(i).value="");$("add").textContent="Agregar";$("cancel").hidden=true;$("ftitle").textContent="2. Agregar persona"}
-function startEdit(p){editId=p.id;$("n").value=p.nombre;$("t").value=p.tel;$("m").value=p.monto||"";$("c").value=p.concepto||"";$("add").textContent="Guardar cambios";$("cancel").hidden=false;$("ftitle").textContent="2. Editar persona";$("n").scrollIntoView({behavior:"smooth",block:"center"})}
+function startEdit(p){editId=p.id;$("n").value=p.nombre;$("t").value=p.tel;$("m").value=p.monto||"";$("c").value=p.concepto||"";$("add").textContent="Guardar cambios";$("cancel").hidden=false;$("ftitle").textContent="2. Editar persona";$("formd").open=true;$("n").scrollIntoView({behavior:"smooth",block:"center"})}
 $("add").onclick=async()=>{
+  const wasEdit=!!editId;
   const nombre=$("n").value.trim();if(!nombre){$("n").focus();return}
   const d={nombre,tel:digits($("t").value),monto:Number(digits($("m").value))||0,concepto:$("c").value.trim()};
   if(editId){const p=S.people.find(x=>x.id===editId);Object.assign(p,d);upd(editId,toRow(p))}
   else{const r=await run(sb.from("deudores").insert(d).select().single());if(r&&r!==true)S.people.push(fromRow(r))}
-  clearForm();render();preview();
+  clearForm();render();preview();if(wasEdit)$("formd").open=false;
 };
-$("cancel").onclick=clearForm;
+$("cancel").onclick=()=>{clearForm();$("formd").open=false};
 $("bulkadd").onclick=async()=>{
   const rows=$("bulk").value.split("\n").map(line=>{
     const [nombre,tel,monto,...c]=line.split(/[,;\t]/).map(x=>x.trim());
