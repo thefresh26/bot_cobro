@@ -117,7 +117,8 @@ try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{headers:{
 const digits=s=>String(s||"").replace(/\D/g,"");
 const money=m=>m?new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(m):"";
 const build=p=>S.msg.split("{nombre}").join(p.nombre).split("{monto}").join(money(p.monto)||"el valor pendiente").split("{concepto}").join(p.concepto||"lo acordado");
-const link=p=>"https://wa.me/57"+digits(p.tel).slice(-10)+"?text="+encodeURIComponent(build(p));
+const wa=t=>{const d=digits(t);return d.length===10?"57"+d:d};
+const link=p=>"https://wa.me/"+wa(p.tel)+"?text="+encodeURIComponent(build(p));
 const fromRow=r=>({id:r.id,nombre:r.nombre,tel:r.tel||"",monto:Number(r.monto)||0,concepto:r.concepto||"",on:r.activo,sent:r.enviado});
 const toRow=p=>({nombre:p.nombre,tel:p.tel,monto:p.monto,concepto:p.concepto});
 function h(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e}
