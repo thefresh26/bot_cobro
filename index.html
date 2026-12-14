@@ -64,6 +64,7 @@ details summary{cursor:pointer;font-weight:600}
     <button class="sec" data-ins="{monto}">+ monto</button>
     <button class="sec" data-ins="{concepto}">+ concepto</button>
     <button class="sec" id="reset">Mensaje original</button>
+    <button class="sec" id="copy">Copiar para difusión</button>
   </div>
   <div class="prev" id="prev"></div>
 </section>
@@ -184,6 +185,17 @@ document.querySelectorAll("[data-ins]").forEach(b=>b.onclick=()=>{
   const s=msg.selectionStart??msg.value.length,e=msg.selectionEnd??s;
   msg.setRangeText(b.dataset.ins,s,e,"end");msg.focus();msg.oninput();
 });
+$("copy").onclick=async()=>{
+  // Versión general (sin nombre, monto ni concepto) para pegar en una lista de difusión de WhatsApp
+  const t=build({nombre:"",monto:0,concepto:""}).replace(/\s+([,.!?])/g,"$1").replace(/\s{2,}/g," ").trim();
+  let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){
+    const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();
+    try{ok=document.execCommand("copy")}catch(e2){}a.remove();
+  }
+  $("copy").textContent=ok?"¡Copiado!":"No se pudo copiar";
+  setTimeout(()=>$("copy").textContent="Copiar para difusión",2000);
+};
 $("reset").onclick=()=>{msg.value=DEF;msg.oninput()};
 $("next").onclick=()=>{
   const p=S.people.find(q=>q.on&&!q.sent&&digits(q.tel).length>=10);if(!p)return;
